@@ -63,7 +63,15 @@
       <div class="field"><label>颜色</label><div class="swatches" id="course-color"></div></div>
       <div class="field"><label>连上节数</label><input id="course-span" type="number" min="1" max="12" value="1"></div>
       <div class="field"><label>结束周(留空=整学期)</label><input id="course-endweek" type="number" min="1" max="30" placeholder="如:16"></div>
-      <div class="field"><label>备注</label><textarea id="course-note" rows="2" placeholder="选填"></textarea></div>
+      <div class="field"><label>备注</label><textarea id="course-note" class="auto-grow" rows="2" placeholder="选填"></textarea></div>
+      <div class="field"><label>备注图片</label>
+        <label class="btn btn-ghost" for="course-note-image">上传图片<input id="course-note-image" type="file" accept="image/*" hidden></label>
+        <img id="course-note-preview" class="img-preview" style="display:none">
+      </div>
+      <div class="field row">
+        <label for="course-onlyweek">仅在本周</label>
+        <input type="checkbox" id="course-onlyweek" class="switch">
+      </div>
       <div class="modal-actions">
         <button class="btn btn-primary" id="course-save">保存</button>
       </div>
@@ -102,7 +110,11 @@
     <div class="modal-sheet">
       <h2 class="modal-title">便签</h2>
       <div class="field"><label>标题</label><input id="note-title" type="text" placeholder="标题"></div>
-      <div class="field"><label>内容</label><textarea id="note-body" rows="4" placeholder="写点什么..."></textarea></div>
+      <div class="field"><label>内容</label><textarea id="note-body" class="auto-grow" rows="2" placeholder="写点什么..."></textarea></div>
+      <div class="field"><label>图片</label>
+        <label class="btn btn-ghost" for="note-image">上传图片<input id="note-image" type="file" accept="image/*" hidden></label>
+        <img id="note-image-preview" class="img-preview" style="display:none">
+      </div>
       <div class="field"><label>颜色</label><div class="swatches" id="note-color"></div></div>
       <div class="modal-actions">
         <button class="btn btn-primary" id="note-save">保存</button>
@@ -157,10 +169,11 @@
         </div>
         <div class="mini-label">学期起始(第1周周一)</div>
         <input id="semester-start" type="date">
-        <div class="mini-label">放入课表 / 移出课表 图标</div>
+        <div class="mini-label">放入课表 / 移出课表 / 备注 图标</div>
         <div class="emoji-row">
           <input id="place-emoji" type="text" maxlength="2" placeholder="⏱">
           <input id="unplace-emoji" type="text" maxlength="2" placeholder="↩">
+          <input id="note-emoji" type="text" maxlength="2" placeholder="📝">
         </div>
       </div>
       <div class="field">

@@ -54,7 +54,8 @@
       todosName: 'ddl',
       notesName: '便签',
       placeEmoji: '⏱',
-      unplaceEmoji: '↩'
+      unplaceEmoji: '↩',
+      noteEmoji: '📝'
     };
     state.semesters[sem.id] = sem;
     return state;
@@ -107,7 +108,8 @@
       todosName: (typeof obj.todosName === 'string' && obj.todosName) ? obj.todosName : 'ddl',
       notesName: (typeof obj.notesName === 'string' && obj.notesName) ? obj.notesName : '便签',
       placeEmoji: (typeof obj.placeEmoji === 'string' && obj.placeEmoji) ? obj.placeEmoji : '⏱',
-      unplaceEmoji: (typeof obj.unplaceEmoji === 'string' && obj.unplaceEmoji) ? obj.unplaceEmoji : '↩'
+      unplaceEmoji: (typeof obj.unplaceEmoji === 'string' && obj.unplaceEmoji) ? obj.unplaceEmoji : '↩',
+      noteEmoji: (typeof obj.noteEmoji === 'string' && obj.noteEmoji) ? obj.noteEmoji : '📝'
     };
   }
 

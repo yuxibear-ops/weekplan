@@ -318,6 +318,42 @@
       Store.save(App.state);
       App.renderTodos();
     });
+    document.getElementById('note-emoji').addEventListener('input', function () {
+      App.state.noteEmoji = this.value;
+      Store.save(App.state);
+      App.renderTimetable();
+    });
+
+    // 备注/便签图片上传
+    document.getElementById('course-note-image').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (file) {
+        App.fileToDataUrl(file, 1200, function (url) {
+          App._courseNoteImage = url;
+          var img = document.getElementById('course-note-preview');
+          if (img) { img.src = url; img.style.display = 'block'; }
+        });
+      }
+      this.value = '';
+    });
+    document.getElementById('note-image').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (file) {
+        App.fileToDataUrl(file, 1200, function (url) {
+          App._noteImage = url;
+          var img = document.getElementById('note-image-preview');
+          if (img) { img.src = url; img.style.display = 'block'; }
+        });
+      }
+      this.value = '';
+    });
+
+    // 文本域自适应高度
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('auto-grow')) {
+        App.autoGrow(e.target);
+      }
+    });
 
     // 本周 + 学期
     document.getElementById('btn-this-week').addEventListener('click', App.goThisWeek);
@@ -440,6 +476,7 @@
     document.getElementById('semester-start').value = App.state.semesterStart || '2026-09-07';
     document.getElementById('place-emoji').value = App.state.placeEmoji || '⏱';
     document.getElementById('unplace-emoji').value = App.state.unplaceEmoji || '↩';
+    document.getElementById('note-emoji').value = App.state.noteEmoji || '📝';
     document.getElementById('auto-clean').checked = !!App.state.autoCleanDone;
   };
 
@@ -455,6 +492,30 @@
     } else {
       layer.style.display = 'none';
     }
+  };
+
+  App.fileToDataUrl = function (file, max, cb) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        cb(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  App.autoGrow = function (el) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
   };
 
   App.applyCellOpacity = function () {
