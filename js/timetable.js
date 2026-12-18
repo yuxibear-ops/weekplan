@@ -119,7 +119,7 @@
           html += '<button class="cell filled' + (isMoving ? ' moving' : '') + '" style="background:' + App.hexToRgba(cell.color || App.PALETTE[0], (typeof App.state.cellOpacity === 'number' ? App.state.cellOpacity : 0.55)) + ';grid-column:' + col + ';grid-row:' + row + ' / span ' + span + '" data-day="' + App.esc(d) + '" data-pid="' + App.esc(p.id) + '">'
             + '<span class="cname">' + App.esc(cell.name) + '</span>'
             + (cell.location ? '<span class="cloc">' + App.esc(cell.location) + '</span>' : '')
-            + ((cell.note || cell.noteImage) ? '<span class="cnote">' + App.esc(App.state.noteEmoji || '📝') + '</span>' : '')
+            + ((cell.note || (cell.noteImages && cell.noteImages.length)) ? '<span class="cnote">' + App.esc(App.state.noteEmoji || '📝') + '</span>' : '')
             + '<span class="drag-handle"></span>'
             + '</button>';
         } else if (showPlacement) {
@@ -161,12 +161,8 @@
     document.getElementById('course-endweek').value = cell ? (cell.endWeek || '') : '';
     document.getElementById('course-note').value = cell ? (cell.note || '') : '';
     document.getElementById('course-onlyweek').checked = cell ? (cell.onlyWeek === (App.state.currentWeek || 1)) : false;
-    App._courseNoteImage = cell ? (cell.noteImage || null) : null;
-    var np = document.getElementById('course-note-preview');
-    if (np) {
-      if (App._courseNoteImage) { np.src = App._courseNoteImage; np.style.display = 'block'; }
-      else { np.src = ''; np.style.display = 'none'; }
-    }
+    App._courseNoteImages = cell ? (cell.noteImages || []).slice() : [];
+    App.renderThumbs('course-thumbs', App._courseNoteImages);
     App.renderPalette('course-color', cell ? cell.color : App.PALETTE[0]);
     document.getElementById('course-delete').style.display = cell ? 'block' : 'none';
     document.getElementById('course-delete-week').style.display = cell ? 'block' : 'none';
@@ -190,7 +186,7 @@
     var endWeek = parseInt(document.getElementById('course-endweek').value, 10) || null;
     var note = document.getElementById('course-note').value.trim();
     var onlyWeek = document.getElementById('course-onlyweek').checked ? (App.state.currentWeek || 1) : null;
-    var noteImage = App._courseNoteImage;
+    var noteImages = App._courseNoteImages.slice();
 
     if (!name) {
       if (existing) { delete tt.cells[key]; Store.save(App.state); App.renderTimetable(); App.toast('已删除'); }
@@ -207,7 +203,7 @@
 
     tt.cells[key] = {
       name: name, location: location, teacher: teacher, color: color, span: span,
-      endWeek: endWeek, note: note, noteImage: noteImage, onlyWeek: onlyWeek,
+      endWeek: endWeek, note: note, noteImages: noteImages, onlyWeek: onlyWeek,
       skipWeeks: (existing && existing.skipWeeks) ? existing.skipWeeks : []
     };
     Store.save(App.state);

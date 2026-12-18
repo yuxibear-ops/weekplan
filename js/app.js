@@ -8,6 +8,7 @@
     App._undoStack = [];
     App._redoStack = [];
     App.migrateTodoCells();
+    App.migrateImages();
     App.autoCleanDoneTodos();
     App.renderPalette('course-color', App.PALETTE[0]);
     App.renderPalette('note-color', App.PALETTE[2]);
@@ -205,6 +206,8 @@
     document.getElementById('view-notes').addEventListener('click', function (e) {
       var card = e.target.closest('.note-card');
       if (!card) return;
+      var noteImg = e.target.closest('.note-images img');
+      if (noteImg) { App.viewImage(noteImg.src); return; }
       var id = card.dataset.id;
       var actEl = e.target.closest('[data-act]');
       var act = actEl ? actEl.dataset.act : 'edit';
@@ -326,36 +329,46 @@
 
     // 备注/便签图片上传
     document.getElementById('course-note-image').addEventListener('change', function () {
-      var file = this.files && this.files[0];
-      if (file) {
-        App.fileToDataUrl(file, 1200, function (url) {
-          App._courseNoteImage = url;
-          var img = document.getElementById('course-note-preview');
-          if (img) { img.src = url; img.style.display = 'block'; }
+      var files = this.files;
+      if (files && files.length) {
+        var arr = Array.prototype.slice.call(files);
+        var done = 0;
+        arr.forEach(function (file) {
+          App.fileToDataUrl(file, 1200, function (url) {
+            App._courseNoteImages.push(url);
+            done++;
+            if (done === arr.length) App.renderThumbs('course-thumbs', App._courseNoteImages);
+          });
         });
       }
       this.value = '';
     });
     document.getElementById('note-image').addEventListener('change', function () {
-      var file = this.files && this.files[0];
-      if (file) {
-        App.fileToDataUrl(file, 1200, function (url) {
-          App._noteImage = url;
-          var img = document.getElementById('note-image-preview');
-          if (img) { img.src = url; img.style.display = 'block'; }
+      var files = this.files;
+      if (files && files.length) {
+        var arr = Array.prototype.slice.call(files);
+        var done = 0;
+        arr.forEach(function (file) {
+          App.fileToDataUrl(file, 1200, function (url) {
+            App._noteImages.push(url);
+            done++;
+            if (done === arr.length) App.renderThumbs('note-thumbs', App._noteImages);
+          });
         });
       }
       this.value = '';
     });
-    document.getElementById('course-note-image-del').addEventListener('click', function () {
-      App._courseNoteImage = null;
-      var np = document.getElementById('course-note-preview');
-      if (np) { np.src = ''; np.style.display = 'none'; }
+    document.getElementById('course-thumbs').addEventListener('click', function (e) {
+      var del = e.target.closest('.thumb-del');
+      if (del) { App._courseNoteImages.splice(parseInt(del.dataset.del, 10), 1); App.renderThumbs('course-thumbs', App._courseNoteImages); return; }
+      var v = e.target.closest('img[data-view]');
+      if (v) App.viewImage(App._courseNoteImages[parseInt(v.dataset.view, 10)]);
     });
-    document.getElementById('note-image-del').addEventListener('click', function () {
-      App._noteImage = null;
-      var np = document.getElementById('note-image-preview');
-      if (np) { np.src = ''; np.style.display = 'none'; }
+    document.getElementById('note-thumbs').addEventListener('click', function (e) {
+      var del = e.target.closest('.thumb-del');
+      if (del) { App._noteImages.splice(parseInt(del.dataset.del, 10), 1); App.renderThumbs('note-thumbs', App._noteImages); return; }
+      var v = e.target.closest('img[data-view]');
+      if (v) App.viewImage(App._noteImages[parseInt(v.dataset.view, 10)]);
     });
 
     // 文本域自适应高度
@@ -521,6 +534,21 @@
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
+  };
+
+  App.viewImage = function (url) {
+    document.getElementById('image-full').src = url;
+    App.openModal('modal-image');
+  };
+
+  App.renderThumbs = function (containerId, images) {
+    var box = document.getElementById(containerId);
+    if (!box) return;
+    var html = '';
+    images.forEach(function (url, i) {
+      html += '<div class="thumb"><img src="' + url + '" data-view="' + i + '"><button class="thumb-del" data-del="' + i + '">×</button></div>';
+    });
+    box.innerHTML = html;
   };
 
   App.autoGrow = function (el) {
@@ -723,6 +751,19 @@
         if (!tc[nk]) { tc[nk] = v; delete tc[k]; changed = true; }
       }
     }
+    if (changed) Store.save(App.state);
+  };
+
+  App.migrateImages = function () {
+    var changed = false;
+    var cells = App.state.timetable.cells || {};
+    for (var k in cells) {
+      var c = cells[k];
+      if (c.noteImage && !c.noteImages) { c.noteImages = [c.noteImage]; delete c.noteImage; changed = true; }
+    }
+    App.state.notes.forEach(function (n) {
+      if (n.image && !n.images) { n.images = [n.image]; delete n.image; changed = true; }
+    });
     if (changed) Store.save(App.state);
   };
 

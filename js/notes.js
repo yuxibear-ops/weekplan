@@ -33,7 +33,7 @@
           + (n.pinned ? '<span class="note-pin">📌</span>' : '')
           + '<div class="note-title">' + App.esc(n.title || '无标题') + '</div>'
           + (n.body ? '<div class="note-body">' + App.esc(n.body) + '</div>' : '')
-          + (n.image ? '<img class="note-image" src="' + n.image + '">' : '')
+          + (n.images && n.images.length ? '<div class="note-images">' + n.images.map(function (url) { return '<img src="' + url + '">'; }).join('') + '</div>' : '')
           + '<div class="note-foot">'
           +   '<span class="note-time">' + App.fmtTime(n.updatedAt) + '</span>'
           +   '<span class="note-acts">'
@@ -56,12 +56,8 @@
     App._noteId = id || null;
     document.getElementById('note-title').value = n ? (n.title || '') : '';
     document.getElementById('note-body').value = n ? (n.body || '') : '';
-    App._noteImage = n ? (n.image || null) : null;
-    var nip = document.getElementById('note-image-preview');
-    if (nip) {
-      if (App._noteImage) { nip.src = App._noteImage; nip.style.display = 'block'; }
-      else { nip.src = ''; nip.style.display = 'none'; }
-    }
+    App._noteImages = n ? (n.images || []).slice() : [];
+    App.renderThumbs('note-thumbs', App._noteImages);
     App.renderPalette('note-color', n ? (n.color || App.PALETTE[2]) : App.PALETTE[2]);
     document.getElementById('note-delete').style.display = n ? 'block' : 'none';
     App.openModal('modal-note');
@@ -71,16 +67,16 @@
     App.captureUndo();
     var title = document.getElementById('note-title').value.trim();
     var body = document.getElementById('note-body').value.trim();
-    var image = App._noteImage;
-    if (!title && !body && !image) { App.toast('内容不能为空'); return; }
+    var images = App._noteImages.slice();
+    if (!title && !body && !images.length) { App.toast('内容不能为空'); return; }
     var color = document.getElementById('note-color').dataset.value;
     if (App._noteId) {
       App.state.notes.forEach(function (n) {
-        if (n.id === App._noteId) { n.title = title; n.body = body; n.color = color; n.image = image; n.updatedAt = Date.now(); }
+        if (n.id === App._noteId) { n.title = title; n.body = body; n.color = color; n.images = images; n.updatedAt = Date.now(); }
       });
     } else {
       App.state.notes.push({
-        id: App.uid(), title: title, body: body, color: color, image: image,
+        id: App.uid(), title: title, body: body, color: color, images: images,
         pinned: false, createdAt: Date.now(), updatedAt: Date.now()
       });
     }
