@@ -347,6 +347,16 @@
       }
       this.value = '';
     });
+    document.getElementById('course-note-image-del').addEventListener('click', function () {
+      App._courseNoteImage = null;
+      var np = document.getElementById('course-note-preview');
+      if (np) { np.src = ''; np.style.display = 'none'; }
+    });
+    document.getElementById('note-image-del').addEventListener('click', function () {
+      App._noteImage = null;
+      var np = document.getElementById('note-image-preview');
+      if (np) { np.src = ''; np.style.display = 'none'; }
+    });
 
     // 文本域自适应高度
     document.addEventListener('input', function (e) {

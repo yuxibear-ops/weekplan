@@ -190,7 +190,7 @@
     var endWeek = parseInt(document.getElementById('course-endweek').value, 10) || null;
     var note = document.getElementById('course-note').value.trim();
     var onlyWeek = document.getElementById('course-onlyweek').checked ? (App.state.currentWeek || 1) : null;
-    var noteImage = App._courseNoteImage || (existing ? existing.noteImage : null);
+    var noteImage = App._courseNoteImage;
 
     if (!name) {
       if (existing) { delete tt.cells[key]; Store.save(App.state); App.renderTimetable(); App.toast('已删除'); }
