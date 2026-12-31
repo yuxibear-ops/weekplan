@@ -104,7 +104,7 @@
 
     tt.periods.forEach(function (p, pi) {
       var row = pi + 2;
-      html += '<div class="tt-time" style="grid-column:1;grid-row:' + row + '">' + App.esc(p.label) + (p.time ? '<small>' + App.esc(p.time) + '</small>' : '') + '</div>';
+      html += '<div class="tt-time" style="grid-column:1;grid-row:' + row + '">' + App.esc(p.label) + (p.time ? '<small>' + App.esc(p.time).replace('-', '<br>') + '</small>' : '') + '</div>';
 
       days.forEach(function (d, di) {
         var col = di + 2;
@@ -116,7 +116,7 @@
         if (cell && App.courseVisible(cell)) {
           var span = Math.max(1, cell.span || 1);
           var isMoving = App._movingCourse && App._movingCourse.day === d && App._movingCourse.pid === p.id;
-          html += '<button class="cell filled' + (isMoving ? ' moving' : '') + '" style="background:' + App.hexToRgba(cell.color || App.PALETTE[0], (typeof App.state.cellOpacity === 'number' ? App.state.cellOpacity : 0.55)) + ';grid-column:' + col + ';grid-row:' + row + ' / span ' + span + '" data-day="' + App.esc(d) + '" data-pid="' + App.esc(p.id) + '">'
+          html += '<button class="cell filled' + (isMoving ? ' moving' : '') + '" style="--course-bg:' + App.hexToRgba(cell.color || App.PALETTE[0], (typeof App.state.cellOpacity === 'number' ? App.state.cellOpacity : 0.55)) + ';grid-column:' + col + ';grid-row:' + row + ' / span ' + span + '" data-day="' + App.esc(d) + '" data-pid="' + App.esc(p.id) + '">'
             + '<span class="cname">' + App.esc(cell.name) + '</span>'
             + (cell.location ? '<span class="cloc">' + App.esc(cell.location) + '</span>' : '')
             + ((cell.note || (cell.noteImages && cell.noteImages.length)) ? '<span class="cnote">' + App.esc(App.state.noteEmoji || '📝') + '</span>' : '')

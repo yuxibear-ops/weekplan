@@ -137,7 +137,20 @@
         sem.notes = state.notes;
         sem.semesterStart = state.semesterStart;
       }
-      try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      // 课表、待办和便签已经保存在 semesters 里,不再重复写一份顶层副本。
+      var persisted = {};
+      for (var k in state) {
+        if (k === 'timetable' || k === 'todos' || k === 'notes' || k === 'semesterStart') continue;
+        persisted[k] = state[k];
+      }
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(persisted));
+        Store.lastError = null;
+        return true;
+      } catch (e) {
+        Store.lastError = e;
+        return false;
+      }
     },
     exportJSON: function (state) {
       return JSON.stringify(state, null, 2);

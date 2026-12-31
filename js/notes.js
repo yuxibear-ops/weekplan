@@ -33,7 +33,9 @@
           + (n.pinned ? '<span class="note-pin">📌</span>' : '')
           + '<div class="note-title">' + App.esc(n.title || '无标题') + '</div>'
           + (n.body ? '<div class="note-body">' + App.esc(n.body) + '</div>' : '')
-          + (n.images && n.images.length ? '<div class="note-images">' + n.images.map(function (url) { return '<img src="' + url + '">'; }).join('') + '</div>' : '')
+          + (n.images && n.images.length ? '<div class="note-images">' + n.images.map(function (url) {
+              return '<img src="' + App.esc(App.resolveMedia(url)) + '" alt="">';
+            }).join('') + '</div>' : '')
           + '<div class="note-foot">'
           +   '<span class="note-time">' + App.fmtTime(n.updatedAt) + '</span>'
           +   '<span class="note-acts">'

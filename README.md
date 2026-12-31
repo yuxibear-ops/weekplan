@@ -13,7 +13,7 @@
 
 ## 本地预览
 
-数据存在浏览器 localStorage,需要用一个本地服务器打开(双击 `index.html` 也能看界面,但 PWA 和部分功能建议走服务器)。
+课程和文字数据存在浏览器 localStorage,照片存在本地 IndexedDB 图片库。建议用一个本地服务器打开(双击 `index.html` 也能看界面,但 PWA 和部分功能建议走服务器)。
 
 用 Python(你电脑已装):
 
@@ -54,7 +54,7 @@ python -m http.server 8000
 
 ## 数据说明
 
-- 所有数据都存在**当前浏览器 / 设备的 localStorage** 里,不会上传服务器。
+- 课程、待办和便签文字存在**当前浏览器 / 设备的 localStorage** 里,背景图及便签/课程备注里的照片存在本地 IndexedDB 图片库,都不会上传服务器。
 - 换设备或清理浏览器缓存会丢数据,所以建议定期用「设置 → 导出 JSON」备份。
 - 换手机时:旧手机导出 JSON → 新手机打开应用 →「设置 → 导入 JSON」即可迁移。
 
@@ -66,6 +66,7 @@ schedule-pwa/
 ├── css/style.css         样式
 ├── js/
 │   ├── storage.js        数据读写 + 公共工具
+│   ├── media.js          本地图片库(IndexedDB)
 │   ├── timetable.js      课程表
 │   ├── todos.js          待办
 │   ├── notes.js          便签

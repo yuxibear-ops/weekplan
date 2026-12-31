@@ -7,19 +7,91 @@
     App.state = Store.load();
     App._undoStack = [];
     App._redoStack = [];
-    App.migrateTodoCells();
+    App._media = {};
     App.migrateImages();
-    App.autoCleanDoneTodos();
     App.renderPalette('course-color', App.PALETTE[0]);
     App.renderPalette('note-color', App.PALETTE[2]);
     App.bindEvents();
-    App.switchTab('timetable');
-    App.renderSettings();
-    App.applyBackground();
-    App.applyCellOpacity();
-    App.updateSemesterBtn();
-    App.updateTabLabels();
-    App.updateUndoBtn();
+    var mediaReady = (window.MediaStore && window.MediaStore.getAll)
+      ? window.MediaStore.getAll().then(function (items) {
+          App._media = items || {};
+          return App.migrateMedia();
+        }).catch(function (err) {
+          console.warn('读取本地图片库失败:', err);
+        })
+      : Promise.resolve();
+    mediaReady.then(function () {
+      App.migrateTodoCells();
+      App.autoCleanDoneTodos();
+      App.switchTab('timetable');
+      App.renderSettings();
+      App.applyBackground();
+      App.applyCellOpacity();
+      App.updateSemesterBtn();
+      App.updateTabLabels();
+      App.updateUndoBtn();
+    });
+  };
+
+  App.resolveMedia = function (value) {
+    if (typeof value !== 'string') return '';
+    if (value.indexOf('idb:') !== 0) return value;
+    return App._media[value.slice(4)] || '';
+  };
+
+  // 把旧版本直接塞在文字数据里的照片迁到本地图片库。
+  App.migrateMedia = function () {
+    if (!window.MediaStore) return Promise.resolve();
+    var jobs = [];
+    var changed = false;
+    var bg = App.state.background;
+    if (typeof bg === 'string' && bg.indexOf('data:image/') === 0) {
+      jobs.push(window.MediaStore.put('background', bg).then(function () {
+        App._media.background = bg;
+        App.state.background = 'idb:background';
+        changed = true;
+      }).catch(function (err) { console.warn('迁移背景图失败:', err); }));
+    }
+    App.state.notes.forEach(function (note) {
+      if (!note.images || !note.images.length) return;
+      var next = note.images.slice();
+      note.images.forEach(function (url, i) {
+        if (typeof url !== 'string' || url.indexOf('data:image/') !== 0) return;
+        var id = 'img-' + App.uid();
+        jobs.push(window.MediaStore.put(id, url).then(function () {
+          App._media[id] = url;
+          next[i] = 'idb:' + id;
+          changed = true;
+        }).catch(function (err) { console.warn('迁移便签图片失败:', err); }));
+      });
+      note._migratedImages = next;
+    });
+    var cells = App.state.timetable.cells || {};
+    Object.keys(cells).forEach(function (key) {
+      var cell = cells[key];
+      if (!cell.noteImages || !cell.noteImages.length) return;
+      var next = cell.noteImages.slice();
+      cell.noteImages.forEach(function (url, i) {
+        if (typeof url !== 'string' || url.indexOf('data:image/') !== 0) return;
+        var id = 'img-' + App.uid();
+        jobs.push(window.MediaStore.put(id, url).then(function () {
+          App._media[id] = url;
+          next[i] = 'idb:' + id;
+          changed = true;
+        }).catch(function (err) { console.warn('迁移课程图片失败:', err); }));
+      });
+      cell._migratedImages = next;
+    });
+    return Promise.all(jobs).then(function () {
+      App.state.notes.forEach(function (note) {
+        if (note._migratedImages) { note.images = note._migratedImages; delete note._migratedImages; }
+      });
+      Object.keys(cells).forEach(function (key) {
+        var cell = cells[key];
+        if (cell._migratedImages) { cell.noteImages = cell._migratedImages; delete cell._migratedImages; }
+      });
+      if (changed) Store.save(App.state);
+    });
   };
 
   App.bindEvents = function () {
@@ -334,8 +406,8 @@
         var arr = Array.prototype.slice.call(files);
         var done = 0;
         arr.forEach(function (file) {
-          App.fileToDataUrl(file, 1200, function (url) {
-            App._courseNoteImages.push(url);
+          App.saveImageFile(file, 1200, function (ref) {
+            if (ref) App._courseNoteImages.push(ref);
             done++;
             if (done === arr.length) App.renderThumbs('course-thumbs', App._courseNoteImages);
           });
@@ -349,8 +421,8 @@
         var arr = Array.prototype.slice.call(files);
         var done = 0;
         arr.forEach(function (file) {
-          App.fileToDataUrl(file, 1200, function (url) {
-            App._noteImages.push(url);
+          App.saveImageFile(file, 1200, function (ref) {
+            if (ref) App._noteImages.push(ref);
             done++;
             if (done === arr.length) App.renderThumbs('note-thumbs', App._noteImages);
           });
@@ -488,10 +560,14 @@
     list.innerHTML = html;
     document.getElementById('show-weekend').checked = !!tt.showWeekend;
     var op = Math.round((App.state.backgroundOpacity || 1) * 100);
-    document.getElementById('bg-opacity').value = op;
+    var bgRange = document.getElementById('bg-opacity');
+    bgRange.value = op;
+    bgRange.style.setProperty('--range-progress', op + '%');
     document.getElementById('bg-opacity-val').textContent = op + '%';
     var cop = Math.round((App.state.cellOpacity || 0.55) * 100);
-    document.getElementById('cell-opacity').value = cop;
+    var cellRange = document.getElementById('cell-opacity');
+    cellRange.value = cop;
+    cellRange.style.setProperty('--range-progress', cop + '%');
     document.getElementById('cell-opacity-val').textContent = cop + '%';
     document.getElementById('app-name').value = App.state.appName || 'WEEK♕';
     document.getElementById('todos-name').value = App.state.todosName || 'ddl';
@@ -506,18 +582,24 @@
   App.applyBackground = function () {
     var layer = document.getElementById('bg-layer');
     if (!layer) return;
-    var bg = App.state.background || '';
+    var bg = App.resolveMedia(App.state.background || '');
     document.body.classList.toggle('has-bg', !!bg);
     if (bg) {
       layer.style.backgroundImage = 'url(' + bg + ')';
       layer.style.opacity = (typeof App.state.backgroundOpacity === 'number') ? App.state.backgroundOpacity : 1;
       layer.style.display = 'block';
     } else {
+      layer.style.backgroundImage = '';
       layer.style.display = 'none';
+    }
+    var preview = document.getElementById('bg-preview');
+    if (preview) {
+      preview.style.backgroundImage = bg ? 'url(' + bg + ')' : '';
+      preview.classList.toggle('has-image', !!bg);
     }
   };
 
-  App.fileToDataUrl = function (file, max, cb) {
+  App.fileToDataUrl = function (file, max, cb, onError) {
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function (e) {
@@ -525,19 +607,41 @@
       img.onload = function () {
         var scale = Math.min(1, max / Math.max(img.width, img.height));
         var canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
         var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        cb(canvas.toDataURL('image/jpeg', 0.78));
+        cb(canvas.toDataURL('image/jpeg', 0.82));
       };
+      img.onerror = function () { if (onError) onError(); };
       img.src = e.target.result;
     };
+    reader.onerror = function () { if (onError) onError(); };
     reader.readAsDataURL(file);
   };
 
+  App.saveImageFile = function (file, max, cb) {
+    App.fileToDataUrl(file, max, function (url) {
+      if (!window.MediaStore) { cb(url); return; }
+      var id = 'img-' + App.uid();
+      window.MediaStore.put(id, url).then(function () {
+        App._media[id] = url;
+        cb('idb:' + id);
+      }).catch(function (err) {
+        console.warn('保存图片失败:', err);
+        App.toast('图片保存失败,请换一张较小的图片');
+        cb(null);
+      });
+    }, function () {
+      App.toast('这张图片无法读取,请换一张');
+      cb(null);
+    });
+  };
+
   App.viewImage = function (url) {
-    document.getElementById('image-full').src = url;
+    document.getElementById('image-full').src = App.resolveMedia(url);
     App.openModal('modal-image');
   };
 
@@ -546,7 +650,7 @@
     if (!box) return;
     var html = '';
     images.forEach(function (url, i) {
-      html += '<div class="thumb"><img src="' + url + '" data-view="' + i + '"><button class="thumb-del" data-del="' + i + '">×</button></div>';
+      html += '<div class="thumb"><img src="' + App.esc(App.resolveMedia(url)) + '" data-view="' + i + '"><button class="thumb-del" data-del="' + i + '">×</button></div>';
     });
     box.innerHTML = html;
   };
@@ -566,34 +670,46 @@
     Store.save(App.state);
     App.applyCellOpacity();
     App.renderTimetable();
+    var range = document.getElementById('cell-opacity');
+    if (range) range.style.setProperty('--range-progress', val + '%');
   };
 
   App.setBackgroundImage = function (file) {
     if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function (e) {
-      var img = new Image();
-      img.onload = function () {
-        var max = 1600;
-        var scale = Math.min(1, max / Math.max(img.width, img.height));
-        var canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        var ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        App.state.background = canvas.toDataURL('image/jpeg', 0.78);
+    App.toast('正在处理背景...');
+    App.fileToDataUrl(file, 1600, function (dataUrl) {
+      var previous = App.state.background;
+      var useFallback = function () {
+        App.state.background = dataUrl;
+        if (Store.save(App.state)) {
+          App.applyBackground();
+          App.toast('背景已保存');
+        } else {
+          App.state.background = previous;
+          App.toast('背景保存失败,请换一张较小的图片');
+        }
+      };
+      if (!window.MediaStore) { useFallback(); return; }
+      window.MediaStore.put('background', dataUrl).then(function () {
+        App._media.background = dataUrl;
+        App.state.background = 'idb:background';
         Store.save(App.state);
         App.applyBackground();
-        App.toast('背景已设置');
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+        App.toast('背景已保存,下次打开也会保留');
+      }).catch(function (err) {
+        console.warn('写入本地图片库失败:', err);
+        useFallback();
+      });
+    }, function () {
+      App.toast('这张图片无法读取,请换一张');
+    });
   };
 
   App.clearBackground = function () {
     App.state.background = '';
+    delete App._media.background;
     Store.save(App.state);
+    if (window.MediaStore) window.MediaStore.remove('background').catch(function () {});
     App.applyBackground();
     App.toast('背景已清除');
   };
@@ -603,6 +719,8 @@
     Store.save(App.state);
     App.applyBackground();
     document.getElementById('bg-opacity-val').textContent = val + '%';
+    var range = document.getElementById('bg-opacity');
+    if (range) range.style.setProperty('--range-progress', val + '%');
   };
 
   App.goThisWeek = function () {
@@ -714,9 +832,11 @@
     var tabs = document.querySelectorAll('.tab');
     for (var i = 0; i < tabs.length; i++) {
       var t = tabs[i].dataset.tab;
-      if (t === 'timetable') tabs[i].textContent = App.state.appName || 'WEEK♕';
-      else if (t === 'todos') tabs[i].textContent = App.state.todosName || 'ddl';
-      else if (t === 'notes') tabs[i].textContent = App.state.notesName || '便签';
+      var label = tabs[i].querySelector('.tab-label');
+      if (!label) continue;
+      if (t === 'timetable') label.textContent = App.state.appName || 'WEEK♕';
+      else if (t === 'todos') label.textContent = App.state.todosName || 'ddl';
+      else if (t === 'notes') label.textContent = App.state.notesName || '便签';
     }
   };
 
@@ -823,11 +943,19 @@
   App.clearAll = function () {
     App.confirm('确定清空所有课程、待办和便签吗?此操作无法撤销。', function () {
       App.state = Store.defaultState();
+      App._media = {};
+      App._undoStack = [];
+      App._redoStack = [];
+      if (window.MediaStore) window.MediaStore.clear().catch(function () {});
       Store.save(App.state);
       App.renderSettings();
       App.renderTimetable();
       App.renderTodos();
       App.renderNotes();
+      App.applyBackground();
+      App.updateSemesterBtn();
+      App.updateTabLabels();
+      App.updateUndoBtn();
       App.toast('已清空');
     });
   };
