@@ -83,7 +83,7 @@
       + '<span class="week-label">第 ' + (App.state.currentWeek || 1) + ' 周</span>'
       + '<button class="week-btn" data-week="1">▶</button>'
       + '</div>';
-    html += '<div class="tt-scroll"><div class="tt-grid" style="--cols:' + days.length + '">';
+    html += '<div class="tt-scroll"><div class="tt-grid" style="--cols:' + days.length + ';--rows:' + tt.periods.length + '">';
 
     // 表头(带日期)
     var dates = App.weekDates();

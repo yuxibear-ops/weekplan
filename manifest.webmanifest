@@ -3,7 +3,7 @@
   "short_name": "WEEK♕",
   "description": "课程表 + 待办 + 便签",
   "lang": "zh-CN",
-  "start_url": "./?v=20261231.2",
+  "start_url": "./?v=20261231.3",
   "scope": ".",
   "display": "standalone",
   "background_color": "#f4f6fb",
